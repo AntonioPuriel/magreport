@@ -96,6 +96,11 @@ Which version of magreport reads the output of each version of [mag-pipeline](ht
 | `read_mimag_quality()` | `05_quality/mimag_quality.tsv` (MIMAG category, rRNA and tRNA genes, taxonomy) |
 | `read_hydrocarbon_genes()` | `07_function/hydrocarbon_per_mag.tsv` (CANT-HYD and HADEG markers per MAG) |
 | `read_mag_abundance()` | `04_binning/mag_abundance.tsv` (depth and relative abundance per MAG and sample) |
+| `read_dastool_summary()` | `04_binning/dastool/*_DASTool_summary.tsv` (refined bins and their score) |
+| `read_unmapped_reads()` | `unmapped_reads.tsv` (reads of each sample outside the MAGs, CoverM) |
+| `summarise_clusters()` | Summarises the dereplication clusters |
+| `mag_profile()` | Taxonomic profile of the MAGs, for `plot_community()` |
+| `plot_mag_heatmap()`, `plot_reads_in_mags()` | Draw the most abundant MAGs and the reads they hold |
 | `parse_sample_names()` | Splits sample names such as `T3-BB-O-2` into design columns |
 | `count_quality()` | Counts MAGs per MIMAG quality category |
 | `read_pipeline()` | Finds and reads every table of a run in one call |
@@ -228,7 +233,8 @@ genus name take the closest named rank, marked with its initial.
 ## Report
 
 `mag_report()` takes a results directory and writes a self-contained HTML report
-with the mapping, assembly, binning, MAG quality and taxonomy sections. Sections
+with the mapping, assembly, binning, MAG quality, taxonomy, dereplication, MAG
+abundance, tree, function and community sections. Sections
 without data are skipped with a note, so a run without GTDB-Tk or CheckM2 still
 produces a valid report.
 

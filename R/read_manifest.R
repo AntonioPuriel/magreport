@@ -146,6 +146,9 @@ manifest_files <- function(manifest) {
   files["singlem"] <- list(existing("singlem")[1] %||% existing("singlem_per_sample"))
   # GUNC: one report per assembly and bin set, all of them
   files["gunc"] <- list(existing("gunc"))
+  # DAS Tool: one summary per assembly. Trees: one per marker set
+  files["dastool"] <- list(existing("dastool_summary"))
+  files["mag_tree"] <- list(existing("mag_tree"))
   files["run_info"] <- list(NULL)
 
   if (length(missing) > 0) {

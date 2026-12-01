@@ -143,6 +143,18 @@ knitr::kable(
 )
 ```
 
+```{r dastool, eval = has(run$dastool)}
+refined <- run$dastool
+by <- c(if (multi) list(Study = refined$study), list(Binner = refined$bin_set))
+refined_counts <- stats::aggregate(list(Bins = refined$bin), by = by, FUN = length)
+if ("bin_score" %in% names(refined)) {
+  refined_counts$Score <- stats::aggregate(list(x = as.numeric(refined$bin_score)), by = by,
+                                           FUN = stats::median, na.rm = TRUE)$x
+}
+knitr::kable(refined_counts, digits = 2, row.names = FALSE,
+             caption = "Bins kept by DAS Tool, by the binner they come from (Score: median DAS Tool score)")
+```
+
 ## MAG quality
 
 ```{r quality-plot, eval = has(run$mags)}
@@ -217,6 +229,138 @@ plot_taxonomy(run$mags, rank = "phylum", fill_by = "quality")
 
 ```{r no-taxonomy, eval = !(has(run$mags) && "phylum" %in% names(run$mags) && !all(is.na(run$mags$phylum)))}
 knitr::asis_output("_No taxonomy available: run the pipeline with --gtdbtk_db to classify the MAGs._")
+```
+
+## Dereplication
+
+```{r clusters-setup, include = FALSE}
+final <- magreport:::final_mags(run)
+cluster_summary <- if (has(run$clusters) && !multi) {
+  summarise_clusters(run$clusters, if (has(run$mags)) run$mags else run$mimag)
+}
+```
+
+```{r clusters-text, eval = has(cluster_summary)}
+knitr::asis_output(sprintf(
+  "%d genomes were grouped into %d clusters (MAGs); %d clusters gather more than one genome.",
+  sum(cluster_summary$n_genomes), nrow(cluster_summary), sum(cluster_summary$n_genomes > 1)
+))
+```
+
+```{r clusters-table, eval = has(cluster_summary) && any(cluster_summary$n_genomes > 1)}
+knitr::kable(
+  utils::head(cluster_summary[cluster_summary$n_genomes > 1, ], 25),
+  row.names = FALSE, digits = 2,
+  caption = "Largest clusters (up to 25 shown). Quality and taxonomy of the representative"
+)
+```
+
+```{r clusters-multi, eval = multi && has(run$clusters)}
+knitr::asis_output("_The clusters of each study are in its own report._")
+```
+
+```{r no-clusters, eval = !has(run$clusters)}
+knitr::asis_output("_No dereplication clusters found: run the pipeline with --dereplicate._")
+```
+
+## MAG abundance
+
+```{r abundance-setup, include = FALSE}
+has_abundance <- !multi && has(run$abundance)
+mag_samples <- if (has_abundance) unique(run$abundance$sample) else character()
+mag_wide <- max(8, 5 + 0.22 * length(mag_samples))
+mag_ranks <- has_abundance && has(final) && "phylum" %in% names(final) && !all(is.na(final$phylum))
+any_detected <- has_abundance && any(run$abundance$mean_depth > 0, na.rm = TRUE)
+own_only <- any_detected && length(mag_samples) > 1 &&
+  all(tapply(run$abundance$mean_depth > 0, run$abundance$bin, sum) <= 1)
+```
+
+```{r unmapped-text, eval = !multi && has(run$unmapped)}
+pct <- run$unmapped$reads_in_mags_pct
+knitr::asis_output(sprintf(
+  paste("The MAGs hold a median of **%.1f %%** of the reads of a sample (from %.2f to %.1f %%).",
+        "The composition below is the share among the MAGs: it describes only that part of each sample."),
+  stats::median(pct, na.rm = TRUE), min(pct, na.rm = TRUE), max(pct, na.rm = TRUE)
+))
+```
+
+```{r unmapped-plot, eval = !multi && has(run$unmapped), fig.height = 2 + 0.18 * max(1, NROW(run$unmapped))}
+plot_reads_in_mags(run$unmapped, run$mapping)
+```
+
+```{r abundance-own, eval = own_only}
+knitr::asis_output(paste(
+  "_Every MAG has reads in one sample at most: each sample was mapped only to its own assembly,",
+  "so the MAGs cannot be compared between samples here._"
+))
+```
+
+```{r abundance-phylum, eval = any_detected && mag_ranks, fig.width = mag_wide, fig.height = 5.5}
+plot_community(mag_profile(run$abundance, final), rank = "phylum")
+```
+
+```{r abundance-heatmap, eval = any_detected, fig.width = mag_wide + 2, fig.height = 2.5 + 0.2 * min(30, length(unique(run$abundance$bin)))}
+plot_mag_heatmap(run$abundance, final)
+```
+
+```{r abundance-table, eval = any_detected}
+by_bin <- split(run$abundance, run$abundance$bin)
+abundant <- data.frame(
+  MAG = names(by_bin),
+  Taxon = if (has(final)) magreport:::lowest_taxon(final)[match(names(by_bin), final$bin)] else NA,
+  Samples = vapply(by_bin, function(x) sum(x$mean_depth > 0), numeric(1)),
+  Depth = vapply(by_bin, function(x) max(x$mean_depth), numeric(1)),
+  Share = vapply(by_bin, function(x) max(x$rel_abundance), numeric(1))
+)
+in_reads <- "reads_pct" %in% names(run$abundance)
+if (in_reads) {
+  abundant$Reads <- vapply(by_bin, function(x) max(as.numeric(x$reads_pct)), numeric(1))
+}
+abundant <- abundant[order(if (in_reads) -abundant$Reads else -abundant$Share), ]
+knitr::kable(
+  utils::head(abundant, 25), row.names = FALSE, digits = 2,
+  col.names = c("MAG", "Taxon", "Samples", "Highest depth", "Highest share of the MAGs (%)",
+                if (in_reads) "Highest share of the reads (%)"),
+  caption = "Most abundant MAGs (up to 25 shown). Samples: those where the MAG has depth"
+)
+```
+
+```{r abundance-multi, eval = multi && has(run$abundance)}
+knitr::asis_output("_The abundance of the MAGs of each study is in its own report._")
+```
+
+```{r no-abundance, eval = !has(run$abundance)}
+knitr::asis_output("_No MAG abundance found._")
+```
+
+## MAG tree
+
+```{r tree-setup, include = FALSE}
+trees <- if (multi) NULL else attr(run, "files")$mag_tree
+tree_packages <- c("ggtree", "ggnewscale", "ape")
+tree_missing <- tree_packages[!vapply(tree_packages, requireNamespace, logical(1), quietly = TRUE)]
+draw_tree <- length(trees) > 0 && has(final) && "phylum" %in% names(final)
+```
+
+```{r tree, eval = draw_tree && length(tree_missing) == 0, fig.width = 10, fig.height = 8, results = "asis"}
+for (path in trees) {
+  cat("\n\n### ", sub("\\.tree$", "", basename(path)), "\n\n", sep = "")
+  drawn <- tryCatch(
+    plot_mag_tree(path, final, genes = run$hydrocarbon, abundance = run$abundance),
+    error = function(e) conditionMessage(e)
+  )
+  if (is.character(drawn)) cat("_The tree could not be drawn: ", drawn, "_\n\n", sep = "") else print(drawn)
+}
+```
+
+```{r tree-packages, eval = draw_tree && length(tree_missing) > 0}
+knitr::asis_output(paste0("_The run has a tree of the MAGs; install ",
+                          paste(tree_missing, collapse = ", "), " to draw it (see ?plot_mag_tree)._"))
+```
+
+```{r no-tree, eval = !draw_tree}
+knitr::asis_output(if (multi) "_The tree of each study is in its own report._" else
+  "_No tree of the MAGs found: run the pipeline with --mag_tree and --gtdbtk_db._")
 ```
 
 ## Functional annotation

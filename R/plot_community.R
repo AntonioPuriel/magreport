@@ -371,6 +371,8 @@ profile_caption <- function(source) {
     "Share of the TPM of the gene catalog; genes take the CAT classification of their contig"
   } else if (identical(source, "SingleM")) {
     "Share of the coverage of single-copy marker genes in the reads (SingleM)"
+  } else if (identical(source, "MAGs")) {
+    "Share among the MAGs of the sample, not of all its reads"
   } else {
     NULL
   }

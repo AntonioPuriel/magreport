@@ -207,6 +207,8 @@ export_tables <- function(run, output_dir = "magreport_tables", excel = TRUE, ph
     contig_canthyd = "CANT-HYD profile of the gene catalog: marker, sample, n_genes, tpm and rel_abundance",
     contig_hadeg = "HADEG profile of the gene catalog: marker, sample, n_genes, tpm and rel_abundance",
     clusters = "Dereplication (galah): representative MAG and each member of its cluster",
+    dastool = "DAS Tool: refined bins of every assembly, with the binner they come from and their score",
+    unmapped = "Per sample, % of the reads outside and in the MAGs (CoverM)",
     singlem = "SingleM profile of the reads: rank, taxon, sample, coverage and rel_abundance"
   )
   for (name in names(long)) {
