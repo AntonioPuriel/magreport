@@ -8,6 +8,10 @@
 * `read_pipeline()` reads the DAS Tool summaries (`dastool`) and
   `unmapped_reads.tsv` (`unmapped`), and finds the trees of the MAGs.
   `export_tables()` writes both tables in `long/`.
+* `export_tables()` copies the trees of the MAGs and their alignments to
+  `trees/`, and writes the genes called on each assembly and the genes of the
+  catalog detected in each sample (also in `samples.tsv`). `README.txt` lists
+  the large files left in the results directory and their paths.
 * New functions: `read_dastool_summary()`, `read_unmapped_reads()`,
   `plot_reads_in_mags()`, `mag_profile()`, `plot_mag_heatmap()` and
   `summarise_clusters()`.

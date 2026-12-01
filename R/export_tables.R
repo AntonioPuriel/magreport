@@ -209,6 +209,8 @@ export_tables <- function(run, output_dir = "magreport_tables", excel = TRUE, ph
     clusters = "Dereplication (galah): representative MAG and each member of its cluster",
     dastool = "DAS Tool: refined bins of every assembly, with the binner they come from and their score",
     unmapped = "Per sample, % of the reads outside and in the MAGs (CoverM)",
+    contig_genes = "Genes called on the contigs of each assembly (Prodigal): contigs, genes and complete genes",
+    gene_abundance = "Genes of the catalog detected in each sample and their summed depth",
     singlem = "SingleM profile of the reads: rank, taxon, sample, coverage and rel_abundance"
   )
   for (name in names(long)) {
@@ -221,6 +223,16 @@ export_tables <- function(run, output_dir = "magreport_tables", excel = TRUE, ph
   recovery <- mag_recovery_table(run)
   add(recovery, "long/mag_recovery.tsv",
       "Per sample and rank, % of the SingleM profile in taxa with at least one MAG of medium or high quality (mag_recovery())")
+
+  # Trees of the MAGs: copied as they are --------------------------------------
+  for (path in tree_files(run)) {
+    file <- file.path("trees", path$name)
+    dir.create(file.path(output_dir, "trees"), showWarnings = FALSE)
+    if (!file.copy(path$from, file.path(output_dir, file), overwrite = TRUE)) {
+      stop("Could not copy ", path$from, call. = FALSE)
+    }
+    contents[nrow(contents) + 1, ] <- list(file, NA, NA, path$description)
+  }
 
   # phyloseq ------------------------------------------------------------------
   if (isTRUE(phyloseq)) {
@@ -261,7 +273,7 @@ export_tables <- function(run, output_dir = "magreport_tables", excel = TRUE, ph
       warning("Package 'writexl' is not installed: no Excel file written", call. = FALSE)
     } else {
       sheets_from <- contents$file[!startsWith(contents$file, "long/") &
-                                     !startsWith(contents$file, "phyloseq/")]
+                                     contents$file %in% names(tables)]
       sheets <- list()
       for (file in sheets_from) {
         x <- tables[[file]]
@@ -351,7 +363,7 @@ summary_samples <- function(run) {
   out <- ids[!duplicated(ids), , drop = FALSE]
   out <- out[order(key_of(out, "sample")), , drop = FALSE]
 
-  for (x in list(run$mapping, run$profile_stats)) {
+  for (x in list(run$mapping, run$profile_stats, run$gene_abundance)) {
     if (is.null(x)) next
     for (column in setdiff(names(x), c("study", "sample"))) {
       out[[column]] <- lookup(out, x, "sample", column)
@@ -451,6 +463,80 @@ summary_bins <- function(run) {
   }
   rownames(out) <- NULL
   out
+}
+
+# The trees of the MAGs and their alignments, with the name each one gets in
+# trees/ (prefixed with its study when there are several)
+tree_files <- function(run) {
+  files <- attr(run, "files")
+  studies <- attr(run, "studies")
+  per_study <- if (is.null(studies)) list(files) else files
+  out <- list()
+  for (i in seq_along(per_study)) {
+    prefix <- if (is.null(studies)) "" else paste0(studies[i], "__")
+    for (kind in c("mag_tree", "mag_tree_msa")) {
+      for (from in per_study[[i]][[kind]]) {
+        out[[length(out) + 1]] <- list(
+          from = from, name = paste0(prefix, basename(from)),
+          description = if (kind == "mag_tree") {
+            "Tree of the MAGs (Newick, unrooted; GTDB-Tk markers, FastTree); tips are the bins of mags.tsv"
+          } else {
+            "Alignment of the GTDB-Tk markers the tree was built from (FASTA)"
+          }
+        )
+      }
+    }
+  }
+  out
+}
+
+# The large files of a run, left in its results directory: path below it and
+# what it holds, only those its parameters say it made
+large_files <- function(params) {
+  # A parameter that is off is FALSE or missing
+  on <- function(name) !is.null(params[[name]]) && !isFALSE(params[[name]])
+  contigs <- isTRUE(params$workflow %in% c("contigs", "both"))
+  mags <- is.null(params$workflow) || isTRUE(params$workflow %in% c("mags", "both"))
+  rows <- list(
+    list(TRUE, "02_assembly/*.contigs.min*.fa.gz", "contigs of each assembly, after length filtering"),
+    list(TRUE, "03_mapping/*.depth.txt", "depth of every contig"),
+    list(mags, "04_binning/contig2bin.tsv", "contig of each bin"),
+    list(mags && on("refine"), "04_binning/dastool/*_dastool_bins/*.fa", "FASTA of every refined bin"),
+    list(mags && on("dereplicate"), "05_quality/dereplication/representatives/*.fa", "FASTA of the MAGs of mags.tsv"),
+    list(mags, "07_function/genes/*.faa", "proteins of the MAGs"),
+    list(mags && on("eggnog_db"), "07_function/*.emapper.annotations", "eggNOG annotation of every gene of the MAGs (COG, EC, KO, CAZy, Pfam...)"),
+    list(contigs, "08_contigs/genes/*.genes.{faa,fna}.gz", "genes of every contig"),
+    list(contigs, "08_contigs/catalog/gene_catalog.{faa,fna}.gz", "non-redundant gene catalog"),
+    list(contigs, "08_contigs/catalog/gene_catalog.clusters.tsv.gz", "genes of each cluster of the catalog"),
+    list(contigs, "08_contigs/abundance/gene_{depth,tpm}.tsv.gz", "gene x sample abundance"),
+    list(contigs && on("eggnog_db"), "08_contigs/function/*.emapper.annotations", "eggNOG annotation of the catalog"),
+    list(contigs && on("cat_db"), "08_contigs/taxonomy/*.CAT.named.txt", "CAT taxonomy of every contig"),
+    list(contigs, "08_contigs/profiles/catalog_annotation.tsv.gz", "one row per gene of the catalog: KOs, markers and lineage")
+  )
+  rows <- Filter(function(r) r[[1]], rows)
+  data.frame(path = vapply(rows, `[[`, "", 2), holds = vapply(rows, `[[`, "", 3),
+             stringsAsFactors = FALSE)
+}
+
+# The section of README.txt on the files left behind
+readme_large_files <- function(run) {
+  info <- attr(run, "run_info")
+  studies <- attr(run, "studies")
+  infos <- if (is.null(studies)) list(info) else unname(info[studies])
+  lines <- character()
+  for (i in seq_along(infos)) {
+    params <- infos[[i]]$params
+    if (length(params) == 0) next
+    files <- large_files(params)
+    outdir <- if (is.null(params$outdir)) "(results directory of the run)" else params$outdir
+    lines <- c(lines, "", paste0("  ", if (!is.null(studies)) paste0(studies[i], ": "), outdir),
+               sprintf("    %-55s %s", files$path, files$holds))
+  }
+  if (length(lines) == 0) {
+    return(NULL)
+  }
+  c("", "LARGE FILES NOT COPIED HERE (in the results directory where the run was made; the list",
+    "follows from its parameters, the files themselves were not checked)", lines)
 }
 
 # The dereplicated representatives, named as key_of() names bins
@@ -680,6 +766,7 @@ write_readme <- function(contents, notes, run, path) {
     "             ready for vegan, phyloseq, DESeq2, scikit-bio, Excel...",
     "  long/      the same data with one row per feature and sample (tidy), for ggplot2 or a database",
     "  methods/   pipeline version, databases, tool versions and parameters, for the methods of a paper",
+    "  trees/     trees of the MAGs and their alignments (--mag_tree), if any",
     "  phyloseq/  phyloseq objects (R)",
     "",
     "UNITS: every abundance is given twice",
@@ -711,7 +798,8 @@ write_readme <- function(contents, notes, run, path) {
       "<study>__<name>."),
     "",
     "FILES (rows x columns)",
-    files
+    files,
+    readme_large_files(run)
   )
   if (length(notes) > 0) {
     lines <- c(lines, "", "NOTES", paste("  -", notes))
