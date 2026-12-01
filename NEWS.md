@@ -1,4 +1,4 @@
-# magreport 0.10.0.9000
+# magreport 0.11.0
 
 * `mag_report()` has three new sections. "Dereplication": the clusters of galah.
   "MAG abundance": the share of the reads in the MAGs, their composition by
