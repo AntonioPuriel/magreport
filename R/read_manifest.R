@@ -113,7 +113,8 @@ manifest_table_names <- c(
   contig_kos      = "ko_per_sample",
   contig_canthyd  = "canthyd_per_sample",
   contig_hadeg    = "hadeg_per_sample",
-  clusters        = "dereplication"
+  clusters        = "dereplication",
+  gene_abundance  = "gene_abundance_stats"
 )
 
 # The files read_pipeline() uses, taken from the manifest. A table listed but
@@ -146,6 +147,10 @@ manifest_files <- function(manifest) {
   files["singlem"] <- list(existing("singlem")[1] %||% existing("singlem_per_sample"))
   # GUNC: one report per assembly and bin set, all of them
   files["gunc"] <- list(existing("gunc"))
+  # DAS Tool: one summary per assembly. Trees: one per marker set
+  files["dastool"] <- list(existing("dastool_summary"))
+  files["mag_tree"] <- list(existing("mag_tree"))
+  files["mag_tree_msa"] <- list(existing("mag_tree_msa"))
   files["run_info"] <- list(NULL)
 
   if (length(missing) > 0) {

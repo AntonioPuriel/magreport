@@ -27,6 +27,8 @@ reference:
   - read_mimag_quality
   - read_hydrocarbon_genes
   - read_mag_abundance
+  - read_unmapped_reads
+  - read_dastool_summary
   - parse_sample_names
   - read_pipeline
   - summarise_studies
@@ -45,6 +47,8 @@ reference:
 - title: Summarise
   contents:
   - count_quality
+  - summarise_clusters
+  - mag_profile
 - title: Plot
   contents:
   - plot_mag_quality
@@ -55,6 +59,8 @@ reference:
   - plot_hydrocarbon_genes
   - plot_abundance_timeline
   - plot_mag_tree
+  - plot_mag_heatmap
+  - plot_reads_in_mags
   - plot_community
   - plot_profile_comparison
   - mag_recovery

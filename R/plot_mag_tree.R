@@ -11,7 +11,9 @@
 #' @param tree A tree of the MAGs: an `ape::phylo` object or the path to a
 #'   Newick file, for example the one written by `gtdbtk infer`. Tips must be
 #'   named as the genomes in `mags`.
-#' @param mags A data frame returned by [read_mimag_quality()].
+#' @param mags A data frame returned by [read_mimag_quality()], or by
+#'   [read_mag_quality()] when the run had no `--mimag`: the quality ring and
+#'   its legend then name CheckM2, which does not check the rRNA and tRNA genes.
 #' @param genes Optional data frame returned by [read_hydrocarbon_genes()]:
 #'   adds one ring per process of [hydrocarbon_groups()].
 #' @param abundance Optional data frame returned by [read_mag_abundance()]:
@@ -186,6 +188,7 @@ plot_mag_tree <- function(tree,
   )
 
   ann$quality <- factor(ann$quality, levels = quality_levels())
+  is_mimag <- "mimag_quality" %in% names(ann)
 
   # Hydrocarbon processes and markers of each MAG
   groups <- NULL
@@ -279,15 +282,19 @@ plot_mag_tree <- function(tree,
   p <- add_ring(p, ann$novelty, name = "Novelty",
                 ggplot2::scale_fill_manual(values = novelty_colours, name = "Novelty (GTDB)",
                                            drop = TRUE, guide = key(2)))
-  p <- add_ring(p, ann$quality, name = "MIMAG",
+  p <- add_ring(p, ann$quality, name = if (is_mimag) "MIMAG" else "Quality",
                 ggplot2::scale_fill_manual(
                   values = quality_colours_tree, drop = TRUE,
                   labels = c(
-                    high = "High: >90 % complete, <5 % contamination,\n5S, 16S and 23S rRNA, >= 18 tRNA types",
+                    high = if (is_mimag) {
+                      "High: >90 % complete, <5 % contamination,\n5S, 16S and 23S rRNA, >= 18 tRNA types"
+                    } else {
+                      "High: >= 90 % complete, <5 % contamination"
+                    },
                     medium = "Medium: >= 50 % complete, <10 % contamination",
                     low = "Low: below medium"
                   ),
-                  name = "MIMAG quality (Bowers et al. 2017)", guide = key(3)
+                  name = if (is_mimag) "MIMAG quality (Bowers et al. 2017)" else "Quality (CheckM2)", guide = key(3)
                 ))
 
   # One ring per hydrocarbon process
@@ -494,7 +501,7 @@ mag_tooltip <- function(ann, contrast = NULL) {
     "<b>", esc(ann$bin), "</b><br/>",
     "<i>", esc(taxon), "</i> (", esc(as.character(ann$lineage)), ")<br/>",
     esc(as.character(ann$novelty)), "<br/>",
-    "MIMAG ", esc(as.character(ann$quality))
+    if ("mimag_quality" %in% names(ann)) "MIMAG " else "CheckM2 ", esc(as.character(ann$quality))
   )
   if (all(c("completeness", "contamination") %in% names(ann))) {
     lines <- paste0(lines, ": ", round(as.numeric(ann$completeness), 1), " % complete, ",

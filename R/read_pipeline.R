@@ -34,7 +34,13 @@
 #'   sample only to its own assembly), it is read instead of
 #'   `mag_abundance.tsv`. Either way `abundance` is restricted to the
 #'   dereplicated MAGs: those of the MIMAG table, else the representatives of
-#'   `clusters`.
+#'   `clusters`. The DAS Tool summaries (`--refine`) are in `dastool`, and the
+#'   reads of each sample outside the MAGs (`unmapped_reads.tsv`, next to
+#'   `mag_abundance_all_samples.tsv`) in `unmapped`. The genes called on
+#'   the contigs of each assembly are in `contig_genes`, and the genes of the
+#'   catalog detected in each sample in `gene_abundance`. The paths of the
+#'   trees of the MAGs (`--mag_tree`) and their alignments are in `mag_tree`
+#'   and `mag_tree_msa` of the attribute `"files"`.
 #'
 #'   The attribute `"files"` holds the paths that were used, and the attribute
 #'   `"manifest"` the manifest of the run (`NULL` without one). The attribute
@@ -146,6 +152,10 @@ read_pipeline_one <- function(results_dir, depth = TRUE) {
   if (!is.null(all_samples)) {
     files["abundance"] <- list(all_samples[1])
   }
+  # list(NULL[1]) keeps the element when there is no file
+  files["unmapped"] <- list(find_all(results_dir, "^unmapped_reads\\.tsv(\\.gz)?$")[1])
+  # Not in the manifest either: the genes called on each assembly
+  files["contig_genes"] <- list(find_all(results_dir, "\\.genes\\.stats\\.tsv(\\.gz)?$"))
 
   if (!isTRUE(depth)) {
     files["depth"] <- list(NULL)
@@ -189,6 +199,10 @@ find_pipeline_files <- function(results_dir) {
     singlem         = find_singlem(results_dir),
     gunc            = find_all(results_dir, "\\.gunc\\.tsv(\\.gz)?$"),
     clusters        = find_one("^dereplication_clusters\\.tsv$"),
+    dastool         = find_all(results_dir, "_DASTool_summary\\.tsv(\\.gz)?$"),
+    mag_tree        = find_all(results_dir, "^(bac120|ar53)\\.tree$"),
+    mag_tree_msa    = find_all(results_dir, "^(bac120|ar53)\\.user_msa\\.fasta(\\.gz)?$"),
+    gene_abundance  = find_one("^gene_abundance_stats\\.tsv(\\.gz)?$"),
     run_info        = find_one("^run_info\\.txt$")
   )
 }
@@ -242,6 +256,14 @@ read_pipeline_tables <- function(files) {
   out["singlem"] <- list(read_if(files$singlem, read_singlem_tables))
   out["gunc"] <- list(read_if(files$gunc, read_gunc))
   out["clusters"] <- list(clusters)
+  out["dastool"] <- list(read_if(files$dastool, read_dastool_summary))
+  out["unmapped"] <- list(read_if(files$unmapped, read_unmapped_reads))
+  out["contig_genes"] <- list(read_if(files$contig_genes, function(paths) {
+    do.call(rbind, lapply(paths, read_pipeline_table, required = c("assembly", "n_genes")))
+  }))
+  out["gene_abundance"] <- list(read_if(files$gene_abundance, function(p) {
+    read_pipeline_table(p, required = c("sample", "n_genes_detected"))
+  }))
   out
 }
 

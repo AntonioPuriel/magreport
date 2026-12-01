@@ -37,7 +37,13 @@ dereplicated MAGs (for example with CoverM, when the pipeline mapped each
 sample only to its own assembly), it is read instead of
 \code{mag_abundance.tsv}. Either way \code{abundance} is restricted to the
 dereplicated MAGs: those of the MIMAG table, else the representatives of
-\code{clusters}.
+\code{clusters}. The DAS Tool summaries (\code{--refine}) are in \code{dastool}, and the
+reads of each sample outside the MAGs (\code{unmapped_reads.tsv}, next to
+\code{mag_abundance_all_samples.tsv}) in \code{unmapped}. The genes called on
+the contigs of each assembly are in \code{contig_genes}, and the genes of the
+catalog detected in each sample in \code{gene_abundance}. The paths of the
+trees of the MAGs (\code{--mag_tree}) and their alignments are in \code{mag_tree}
+and \code{mag_tree_msa} of the attribute \code{"files"}.
 
 The attribute \code{"files"} holds the paths that were used, and the attribute
 \code{"manifest"} the manifest of the run (\code{NULL} without one). The attribute

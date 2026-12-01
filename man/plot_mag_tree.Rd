@@ -26,7 +26,9 @@ plot_mag_tree(
 Newick file, for example the one written by \verb{gtdbtk infer}. Tips must be
 named as the genomes in \code{mags}.}
 
-\item{mags}{A data frame returned by \code{\link[=read_mimag_quality]{read_mimag_quality()}}.}
+\item{mags}{A data frame returned by \code{\link[=read_mimag_quality]{read_mimag_quality()}}, or by
+\code{\link[=read_mag_quality]{read_mag_quality()}} when the run had no \code{--mimag}: the quality ring and
+its legend then name CheckM2, which does not check the rRNA and tRNA genes.}
 
 \item{genes}{Optional data frame returned by \code{\link[=read_hydrocarbon_genes]{read_hydrocarbon_genes()}}:
 adds one ring per process of \code{\link[=hydrocarbon_groups]{hydrocarbon_groups()}}.}

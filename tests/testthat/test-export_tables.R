@@ -232,3 +232,42 @@ test_that("export_tables uses the dereplication clusters and the CoverM abundanc
   expect_false(any(grepl("one sample only", readme)))
   expect_true(any(grepl("every sample mapped to the dereplicated MAGs", readme)))
 })
+
+test_that("export_tables copies the trees, the gene statistics and lists the large files", {
+  dir <- withr::local_tempdir()
+  file.copy(extdata("example_run", c("mag_quality.tsv")), dir)
+  file.copy(extdata("example_run", c("mapping_summary.tsv")), dir)
+  writeLines("(a,b,c);", file.path(dir, "bac120.tree"))
+  writeLines(c(">a", "MK"), file.path(dir, "bac120.user_msa.fasta"))
+  # The alignment of GTDB-Tk itself is not the one of the tree
+  writeLines(c(">a", "MK"), file.path(dir, "gtdbtk.bac120.user_msa.fasta"))
+  writeLines(c("assembly\tn_contigs\tn_genes", "S1\t10\t100"), file.path(dir, "S1.genes.stats.tsv"))
+  writeLines(c("assembly\tn_contigs\tn_genes", "S2\t20\t200"), file.path(dir, "S2.genes.stats.tsv"))
+  writeLines(c("sample\tn_genes_detected\ttotal_depth", "minigut1\t7\t1.5", "minigut2\t9\t2"),
+             file.path(dir, "gene_abundance_stats.tsv"))
+  writeLines(c("mag-pipeline run information", "", "pipeline : AntonioPuriel/mag-pipeline 2.0.0", "",
+               "parameters:", "  cat_db = null", "  dereplicate = true", "  outdir = /work/x/results",
+               "  workflow = both"), file.path(dir, "run_info.txt"))
+
+  out <- file.path(dir, "out")
+  files <- export_tables(dir, out, excel = requireNamespace("writexl", quietly = TRUE), phyloseq = FALSE)
+  expect_true(all(file.exists(file.path(out, files$file))))
+  expect_setequal(list.files(file.path(out, "trees")), c("bac120.tree", "bac120.user_msa.fasta"))
+  expect_equal(readLines(file.path(out, "trees", "bac120.tree")), "(a,b,c);")
+  expect_equal(read_out(out, "long/contig_genes.tsv")$n_genes, c(100, 200))
+  expect_equal(read_out(out, "samples.tsv")$n_genes_detected, c(7, 9))
+
+  readme <- readLines(file.path(out, "README.txt"))
+  expect_true(any(grepl("/work/x/results", readme, fixed = TRUE)))
+  expect_true(any(grepl("representatives/*.fa", readme, fixed = TRUE)))
+  expect_true(any(grepl("gene_{depth,tpm}.tsv.gz", readme, fixed = TRUE)))
+  # Off in the parameters of the run
+  expect_false(any(grepl("CAT.named.txt", readme, fixed = TRUE)))
+})
+
+test_that("export_tables leaves out the list of large files without run information", {
+  dir <- withr::local_tempdir()
+  export_tables(extdata("example_run"), dir, excel = FALSE, phyloseq = FALSE)
+  expect_false(any(grepl("LARGE FILES", readLines(file.path(dir, "README.txt")))))
+  expect_false(dir.exists(file.path(dir, "trees")))
+})
