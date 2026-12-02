@@ -25,7 +25,9 @@ The profiles of the community without MAGs (mag-pipeline 2.0.0 or later)
 are in \code{catalog} (\code{\link[=read_catalog_stats]{read_catalog_stats()}}), \code{profile_stats}
 (\code{\link[=read_profile_stats]{read_profile_stats()}}), \code{contig_taxonomy} (\code{\link[=read_taxonomy_profile]{read_taxonomy_profile()}}),
 \code{contig_kos}, \code{contig_canthyd}, \code{contig_hadeg} (\code{\link[=read_feature_profile]{read_feature_profile()}})
-and \code{singlem} (\code{\link[=read_singlem]{read_singlem()}}). The GUNC reports of every bin set
+and \code{singlem} (\code{\link[=read_singlem]{read_singlem()}}), and the SingleM OTUs of every sample
+(\code{singlem_otu_table.tsv.gz}, mag-pipeline 2.3.0) in \code{singlem_otus}
+(\code{\link[=read_singlem_otus]{read_singlem_otus()}}). The GUNC reports of every bin set
 (\code{--gunc_db}) are in \code{gunc} (\code{\link[=read_gunc]{read_gunc()}}). For SingleM, the table of all samples is
 preferred, then the profile of each sample, then the tables per rank.
 The clusters of the dereplication (\code{--dereplicate}) are in \code{clusters},

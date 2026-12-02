@@ -114,6 +114,21 @@ test_that("read_singlem_otus reads the tables and the archives", {
   expect_error(read_singlem_otus(tempfile()), "File not found")
 })
 
+test_that("read_pipeline finds the SingleM OTU table of mag-pipeline 2.3.0", {
+  dir <- withr::local_tempdir()
+  example <- system.file("extdata", "example_contigs", package = "magreport")
+  file.copy(file.path(example, "singlem"), dir, recursive = TRUE)
+  otus <- file.path(dir, "singlem_otu_table.tsv.gz")
+  con <- gzfile(otus, "w")
+  writeLines(readLines(file.path(example, "singlem_otus.tsv")), con)
+  close(con)
+
+  run <- read_pipeline(dir)
+  expect_s3_class(run$singlem_otus, "data.frame")
+  expect_setequal(unique(run$singlem_otus$sample), c("T0-C1", "T0-O1", "T3-C-D-1", "T3-O-D-1"))
+  expect_false(is.null(run$singlem))
+})
+
 test_that("the diversity plots build", {
   skip_if_not_installed("ggplot2")
   a <- alpha_diversity(toy_singlem(), rank = "genus")
