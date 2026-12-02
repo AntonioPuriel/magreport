@@ -457,12 +457,17 @@ knitr::kable(medians, digits = 1, row.names = FALSE,
 ```
 
 ```{r diversity-setup, include = FALSE}
-has_diversity <- !multi && has(run$singlem) && "genus" %in% run$singlem$rank &&
-  length(unique(run$singlem$sample)) >= 3
-alpha <- if (has_diversity) tryCatch(alpha_diversity(run$singlem, rank = "genus"),
-                                     error = function(e) NULL)
-beta <- if (has_diversity) tryCatch(beta_diversity(run$singlem, rank = "genus"),
-                                    error = function(e) NULL)
+# The OTUs of SingleM (mag-pipeline 2.3.0) when the run has them: they do not
+# depend on naming the organisms. Else the genera of the SingleM profile
+diversity_otus <- !multi && has(run$singlem_otus) &&
+  length(unique(run$singlem_otus$sample)) >= 3
+diversity_genus <- !multi && !diversity_otus && has(run$singlem) &&
+  "genus" %in% run$singlem$rank && length(unique(run$singlem$sample)) >= 3
+diversity_input <- if (diversity_otus) run$singlem_otus else if (diversity_genus) run$singlem
+alpha <- if (!is.null(diversity_input)) tryCatch(alpha_diversity(diversity_input, rank = "genus"),
+                                                 error = function(e) NULL)
+beta <- if (!is.null(diversity_input)) tryCatch(beta_diversity(diversity_input, rank = "genus"),
+                                                error = function(e) NULL)
 ```
 
 ```{r diversity-intro, eval = has(alpha) || has(beta)}
@@ -470,11 +475,18 @@ knitr::asis_output(paste(
   "### Diversity
 
 ",
-  "Alpha and beta diversity of the SingleM genera of each sample, unclassified",
-  "reads left out. Samples named to different depths are not fully comparable:",
-  "check the classified share. With the SingleM OTU tables",
-  "(`singlem pipe --archive-otu-table`), `read_singlem_otus()` gives a",
-  "diversity that does not depend on naming the organisms."
+  if (diversity_otus) {
+    paste("Alpha and beta diversity of the SingleM OTUs of each sample: every",
+          "distinct window of the marker genes counts, named or not. For the",
+          "alpha diversity each marker gene is rarefied to the same depth and",
+          "the median over the genes is kept.")
+  } else {
+    paste("Alpha and beta diversity of the SingleM genera of each sample,",
+          "unclassified reads left out. Samples named to different depths are",
+          "not fully comparable: check the classified share. Runs of",
+          "mag-pipeline 2.3.0 or later keep the SingleM OTUs, which do not",
+          "depend on naming the organisms.")
+  }
 ))
 ```
 
@@ -483,11 +495,20 @@ plot_alpha_diversity(alpha)
 ```
 
 ```{r alpha-table, eval = has(alpha)}
-knitr::kable(alpha[c("sample", "observed", "shannon", "inv_simpson", "classified")],
-             digits = c(0, 0, 2, 1, 1), row.names = FALSE,
-             col.names = c("Sample", "Genera", "Shannon (H')", "Inverse Simpson",
-                           "Classified at genus (%)"),
-             caption = "Alpha diversity of the SingleM genera")
+if (diversity_otus) {
+  knitr::kable(alpha[c("sample", "observed", "shannon", "inv_simpson", "depth")],
+               digits = c(0, 0, 2, 1, 0), row.names = FALSE,
+               col.names = c("Sample", "OTUs", "Shannon (H')", "Inverse Simpson",
+                             "Reads per marker gene"),
+               caption = sprintf("Alpha diversity of the SingleM OTUs (median over %d marker genes)",
+                                 alpha$markers[1]))
+} else {
+  knitr::kable(alpha[c("sample", "observed", "shannon", "inv_simpson", "classified")],
+               digits = c(0, 0, 2, 1, 1), row.names = FALSE,
+               col.names = c("Sample", "Genera", "Shannon (H')", "Inverse Simpson",
+                             "Classified at genus (%)"),
+               caption = "Alpha diversity of the SingleM genera")
+}
 ```
 
 ```{r beta, eval = has(beta), fig.width = 7.5, fig.height = 6.5}

@@ -1,3 +1,11 @@
+# magreport 0.13.0
+
+* `read_pipeline()` reads the SingleM OTU tables of mag-pipeline 2.3.0
+  (`singlem_otu_table.tsv.gz`) into `singlem_otus`, and `read_manifest()`
+  knows `schema_version` 1.2.
+* `mag_report()`: the "Diversity" subsection uses the SingleM OTUs of each
+  sample, or the SingleM genera for runs without OTU tables.
+
 # magreport 0.12.0
 
 * New functions for the diversity of the community: `alpha_diversity()`

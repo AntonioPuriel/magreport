@@ -22,7 +22,9 @@
 #'   are in `catalog` ([read_catalog_stats()]), `profile_stats`
 #'   ([read_profile_stats()]), `contig_taxonomy` ([read_taxonomy_profile()]),
 #'   `contig_kos`, `contig_canthyd`, `contig_hadeg` ([read_feature_profile()])
-#'   and `singlem` ([read_singlem()]). The GUNC reports of every bin set
+#'   and `singlem` ([read_singlem()]), and the SingleM OTUs of every sample
+#'   (`singlem_otu_table.tsv.gz`, mag-pipeline 2.3.0) in `singlem_otus`
+#'   ([read_singlem_otus()]). The GUNC reports of every bin set
 #'   (`--gunc_db`) are in `gunc` ([read_gunc()]). For SingleM, the table of all samples is
 #'   preferred, then the profile of each sample, then the tables per rank.
 #'   The clusters of the dereplication (`--dereplicate`) are in `clusters`,
@@ -197,6 +199,7 @@ find_pipeline_files <- function(results_dir) {
     contig_canthyd  = find_one("^canthyd_per_sample\\.tsv(\\.gz)?$"),
     contig_hadeg    = find_one("^hadeg_per_sample\\.tsv(\\.gz)?$"),
     singlem         = find_singlem(results_dir),
+    singlem_otus    = find_one("^singlem_otu_table\\.tsv(\\.gz)?$"),
     gunc            = find_all(results_dir, "\\.gunc\\.tsv(\\.gz)?$"),
     clusters        = find_one("^dereplication_clusters\\.tsv$"),
     dastool         = find_all(results_dir, "_DASTool_summary\\.tsv(\\.gz)?$"),
@@ -254,6 +257,7 @@ read_pipeline_tables <- function(files) {
     }))
   }
   out["singlem"] <- list(read_if(files$singlem, read_singlem_tables))
+  out["singlem_otus"] <- list(read_if(files$singlem_otus, read_singlem_otus))
   out["gunc"] <- list(read_if(files$gunc, read_gunc))
   out["clusters"] <- list(clusters)
   out["dastool"] <- list(read_if(files$dastool, read_dastool_summary))

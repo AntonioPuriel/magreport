@@ -65,6 +65,10 @@ test_that("read_manifest checks schema_version", {
   expect_silent(read_manifest(local_manifest_run("1.1", extra_tables = list(
     mag_tree_msa = "06_taxonomy/mag_tree/bac120.user_msa.fasta.gz"
   ))))
+  # 1.2 (mag-pipeline 2.3.0) adds the SingleM OTU tables
+  expect_silent(read_manifest(local_manifest_run("1.2", extra_tables = list(
+    singlem_otus = "09_singlem/singlem_otu_table.tsv.gz"
+  ))))
   expect_error(read_manifest(local_manifest_run("uno")), "Invalid schema_version")
   expect_error(read_manifest(withr::local_tempdir()), "Manifest not found")
 })

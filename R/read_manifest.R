@@ -65,7 +65,7 @@ read_manifest <- function(path) {
 }
 
 # Highest schema_version of manifest.json this version of magreport reads
-manifest_schema <- c(major = 1L, minor = 1L)
+manifest_schema <- c(major = 1L, minor = 2L)
 
 check_schema_version <- function(version, path) {
   if (is.null(version)) {
@@ -145,6 +145,8 @@ manifest_files <- function(manifest) {
 
   # SingleM: the profile of all samples, else those of each sample
   files["singlem"] <- list(existing("singlem")[1] %||% existing("singlem_per_sample"))
+  # SingleM OTUs of every sample (schema 1.2, mag-pipeline 2.3.0)
+  files["singlem_otus"] <- list(existing("singlem_otus")[1])
   # GUNC: one report per assembly and bin set, all of them
   files["gunc"] <- list(existing("gunc"))
   # DAS Tool: one summary per assembly. Trees: one per marker set
