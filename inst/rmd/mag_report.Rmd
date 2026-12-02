@@ -456,6 +456,44 @@ knitr::kable(medians, digits = 1, row.names = FALSE,
              caption = "Median over the samples")
 ```
 
+```{r diversity-setup, include = FALSE}
+has_diversity <- !multi && has(run$singlem) && "genus" %in% run$singlem$rank &&
+  length(unique(run$singlem$sample)) >= 3
+alpha <- if (has_diversity) tryCatch(alpha_diversity(run$singlem, rank = "genus"),
+                                     error = function(e) NULL)
+beta <- if (has_diversity) tryCatch(beta_diversity(run$singlem, rank = "genus"),
+                                    error = function(e) NULL)
+```
+
+```{r diversity-intro, eval = has(alpha) || has(beta)}
+knitr::asis_output(paste(
+  "### Diversity
+
+",
+  "Alpha and beta diversity of the SingleM genera of each sample, unclassified",
+  "reads left out. Samples named to different depths are not fully comparable:",
+  "check the classified share. With the SingleM OTU tables",
+  "(`singlem pipe --archive-otu-table`), `read_singlem_otus()` gives a",
+  "diversity that does not depend on naming the organisms."
+))
+```
+
+```{r alpha, eval = has(alpha), fig.width = wide, fig.height = 7}
+plot_alpha_diversity(alpha)
+```
+
+```{r alpha-table, eval = has(alpha)}
+knitr::kable(alpha[c("sample", "observed", "shannon", "inv_simpson", "classified")],
+             digits = c(0, 0, 2, 1, 1), row.names = FALSE,
+             col.names = c("Sample", "Genera", "Shannon (H')", "Inverse Simpson",
+                           "Classified at genus (%)"),
+             caption = "Alpha diversity of the SingleM genera")
+```
+
+```{r beta, eval = has(beta), fig.width = 7.5, fig.height = 6.5}
+plot_beta_diversity(beta)
+```
+
 ```{r community-multi, eval = multi && has_community}
 knitr::asis_output(paste(
   "_The composition of each sample is not drawn for several studies at once:",

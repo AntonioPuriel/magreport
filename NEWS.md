@@ -1,3 +1,20 @@
+# magreport 0.12.0
+
+* New functions for the diversity of the community: `alpha_diversity()`
+  (observed taxa or OTUs, Shannon and inverse Simpson) and `beta_diversity()`
+  (Bray-Curtis distances and their PCoA), with `plot_alpha_diversity()` and
+  `plot_beta_diversity()`. They take a SingleM or CAT profile at one rank, or
+  SingleM OTU tables, which do not depend on naming the organisms: each marker
+  gene is rarefied to the same depth and the median over genes is kept.
+  `plot_alpha_diversity()` draws the samples over time by condition, and the
+  samples without a treatment yet (a baseline) in every panel.
+* `read_singlem_otus()` reads the OTU tables of SingleM, plain
+  (`--otu-table`) or archived (`--archive-otu-table`, `.otu.json.gz`).
+* `mag_report()` has a "Diversity" subsection in the community profile: the
+  alpha and beta diversity of the SingleM genera of each sample.
+* `inst/extdata/example_contigs/singlem_otus.tsv`: a small OTU table with real
+  reads of PRJNA1340876 for the examples.
+
 # magreport 0.11.0
 
 * `mag_report()` has three new sections. "Dereplication": the clusters of galah.
