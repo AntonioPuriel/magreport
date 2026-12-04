@@ -1,0 +1,5 @@
+sample	taxon	lineage	n_contigs	bases	pct_of_sample
+minigut1	Ascomycota	-_cellular organisms;d_Eukaryota;-_Opisthokonta;k_Fungi;p_Ascomycota	10	300000	3.0
+minigut1	unclassified Fungi	-_cellular organisms;d_Eukaryota;-_Opisthokonta;k_Fungi	2	60000	0.6
+minigut2	Ascomycota	-_cellular organisms;d_Eukaryota;-_Opisthokonta;k_Fungi;p_Ascomycota	15	600000	6.0
+minigut2	Basidiomycota	-_cellular organisms;d_Eukaryota;-_Opisthokonta;k_Fungi;p_Basidiomycota	5	200000	2.0

@@ -11,3 +11,8 @@ Two caveats:
   its taxonomic ranks, were produced by stand-ins for CheckM2 and GTDB-Tk, so
   they are plausible in format but meaningless biologically. They exist so the
   examples and tests run without a 3 GB and a 94 GB reference database.
+
+`example.emapper.annotations` (ten genes of the three bins) and the tables of
+`11_eukaryotes/` (eukaryotic contigs of each sample, from a separate step run
+on the assemblies) have the format of the real files, but their values were
+made up for the examples and tests.

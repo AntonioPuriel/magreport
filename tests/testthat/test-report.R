@@ -9,7 +9,8 @@ test_that("read_pipeline finds every table", {
     "mags", "bins", "mapping", "depth", "assembly", "kos", "annotation",
     "mimag", "hydrocarbon", "abundance", "catalog", "profile_stats",
     "contig_taxonomy", "contig_kos", "contig_canthyd", "contig_hadeg", "singlem", "singlem_otus", "gunc",
-    "clusters", "dastool", "unmapped", "contig_genes", "gene_abundance"
+    "clusters", "dastool", "unmapped", "contig_genes", "gene_abundance",
+    "euk_profile", "euk_summary"
   ))
   expect_s3_class(run$mags, "data.frame")
   expect_s3_class(run$bins, "data.frame")

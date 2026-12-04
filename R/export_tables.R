@@ -12,7 +12,13 @@
 #'   the KEGG, CANT-HYD and HADEG profiles of the gene catalog, each one twice:
 #'   as the measure of the pipeline (`depth`, `tpm`, `coverage`) and as a
 #'   percentage of the sample (`relative`). Also the KOs and hydrocarbon
-#'   markers of each MAG.
+#'   markers of each MAG and, with the eggNOG annotation of the MAGs, their
+#'   COG categories, EC numbers, KEGG modules and pathways, CAZy families and
+#'   Pfam domains (`reference/cog_categories.tsv` names the COG categories).
+#' * **Eukaryotes** (when the run has `11_eukaryotes/`, see
+#'   [read_euk_profile()]): `matrices/euk_<rank>_pct.tsv`, the eukaryotic
+#'   taxa of each sample, the % of fungi and eukaryotes in `samples.tsv`, and
+#'   every eukaryotic contig in `long/euk_contigs.tsv`.
 #' * **Long tables** (`long/`): the tables of [read_pipeline()] as they are,
 #'   one row per feature and sample, for ggplot2 or a database.
 #' * **Methods** (`methods/`): pipeline version, databases, tool versions and
@@ -40,6 +46,12 @@
 #'   the same names are overwritten.
 #' @param excel If `TRUE`, also write `magreport_tables.xlsx` (needs writexl).
 #' @param phyloseq If `TRUE`, also write phyloseq objects (needs phyloseq).
+#' @param functions If `TRUE` and the directory of the run holds the eggNOG
+#'   annotation of the genes of the MAGs (`*.emapper.annotations`), count the
+#'   COG categories, EC numbers, KEGG modules and pathways, CAZy families and
+#'   classes and Pfam domains of each MAG ([mag_functions()]). Reading the
+#'   annotation takes a few minutes in large runs (about 2 minutes for 263
+#'   MAGs and a million genes); `FALSE` skips it.
 #'
 #' @return Invisibly, a data frame with one row per file written: `file`,
 #'   `rows`, `columns` and `description`, the same as in `README.txt`.
@@ -53,7 +65,8 @@
 #' head(files)
 #' head(utils::read.delim(file.path(out, "matrices", "singlem_phylum_relative.tsv"),
 #'                        check.names = FALSE))
-export_tables <- function(run, output_dir = "magreport_tables", excel = TRUE, phyloseq = TRUE) {
+export_tables <- function(run, output_dir = "magreport_tables", excel = TRUE, phyloseq = TRUE,
+                          functions = TRUE) {
   if (is.character(run)) {
     run <- read_pipeline(run, depth = FALSE)
   }
@@ -77,6 +90,9 @@ export_tables <- function(run, output_dir = "magreport_tables", excel = TRUE, ph
   }
   tables <- list()
 
+  # eggNOG functions of the MAGs: counted first, mags.tsv uses them
+  fun <- if (isTRUE(functions)) eggnog_functions(run) else NULL
+
   # Summaries -----------------------------------------------------------------
   samples <- summary_samples(run)
   add(samples, "samples.tsv",
@@ -86,7 +102,7 @@ export_tables <- function(run, output_dir = "magreport_tables", excel = TRUE, ph
   bins <- summary_bins(run)
   add(bins, "bins.tsv",
       "One row per final bin (DAS Tool): size, CheckM2 quality, GTDB-Tk taxonomy, GUNC and annotation; is_representative marks the dereplicated MAGs")
-  mags <- summary_mags(run, bins)
+  mags <- summary_mags(run, bins, fun)
   add(mags, "mags.tsv",
       "One row per MAG (dereplicated representatives, or bins of medium or high quality): quality, taxonomy, abundance across samples and functions")
 
@@ -148,6 +164,41 @@ export_tables <- function(run, output_dir = "magreport_tables", excel = TRUE, ph
     add(wide_table(paste(hc$database, hc$marker, sep = ":"), key_of(hc, "bin"), hc$n_genes, "marker"),
         "matrices/mag_hydrocarbon_genes.tsv",
         "Marker x MAG: genes of the MAG with each CANT-HYD or HADEG marker (database:marker)")
+  }
+  if (!is.null(fun)) {
+    if (!is.null(keep_mags)) fun <- fun[key_of(fun, "bin") %in% keep_mags, , drop = FALSE]
+    function_label <- c(
+      cog_category = "COG category (one letter; names in reference/cog_categories.tsv)",
+      ec = "EC number", kegg_module = "KEGG module", kegg_pathway = "KEGG pathway (map)",
+      cazy = "CAZy family", cazy_class = "CAZy class (GH, GT, PL, CE, AA, CBM)", pfam = "Pfam domain")
+    for (type in intersect(names(function_label), unique(fun$type))) {
+      f <- fun[fun$type == type, , drop = FALSE]
+      add(wide_table(f$id, key_of(f, "bin"), f$n_genes, type),
+          sprintf("matrices/mag_%s_genes.tsv", type),
+          sprintf("%s x MAG: number of genes of the MAG with the %s (eggNOG-mapper)",
+                  type, function_label[[type]]))
+    }
+    add(fun, "long/mag_functions.tsv",
+        "MAG, type of function (cog_category, ec, kegg_module, kegg_pathway, cazy, cazy_class, pfam), id and number of genes (eggNOG-mapper)")
+    if ("cog_category" %in% fun$type) {
+      add(cog_categories(), "reference/cog_categories.tsv",
+          "The COG categories: one-letter code, name and group")
+    }
+    notes <- c(notes, paste(
+      "In the function matrices of the MAGs a gene with several values (COG category KT, two",
+      "Pfam domains...) counts once for each, so a MAG's column does not add up to its genes."))
+  }
+
+  ep <- run$euk_profile
+  if (!is.null(ep)) {
+    for (rank in intersect(c("domain", "kingdom", "phylum", "class", "order", "family", "genus"),
+                           unique(ep$rank))) {
+      r <- ep[ep$rank == rank, , drop = FALSE]
+      add(wide_table(r$taxon, key_of(r, "sample"), r$pct_of_sample, "taxon"),
+          sprintf("matrices/euk_%s_pct.tsv", rank),
+          sprintf("%s x sample, eukaryotic contigs (EukRep, MetaEuk taxtocontig): %% of the bases (length x depth) of every contig of the sample",
+                  rank))
+    }
   }
 
   profiles <- list(cat = run$contig_taxonomy, singlem = run$singlem)
@@ -211,7 +262,8 @@ export_tables <- function(run, output_dir = "magreport_tables", excel = TRUE, ph
     unmapped = "Per sample, % of the reads outside and in the MAGs (CoverM)",
     contig_genes = "Genes called on the contigs of each assembly (Prodigal): contigs, genes and complete genes",
     gene_abundance = "Genes of the catalog detected in each sample and their summed depth",
-    singlem = "SingleM profile of the reads: rank, taxon, sample, coverage and rel_abundance"
+    singlem = "SingleM profile of the reads: rank, taxon, sample, coverage and rel_abundance",
+    euk_profile = "Eukaryotes of each sample: rank, sample, taxon, lineage, contigs, bases and % of the bases of the sample"
   )
   for (name in names(long)) {
     x <- run[[name]]
@@ -232,6 +284,18 @@ export_tables <- function(run, output_dir = "magreport_tables", excel = TRUE, ph
       stop("Could not copy ", path$from, call. = FALSE)
     }
     contents[nrow(contents) + 1, ] <- list(file, NA, NA, path$description)
+  }
+
+  # Eukaryotic contigs: copied as they are (one row per contig) -----------------
+  for (path in euk_contig_files(run)) {
+    file <- file.path("long", path$name)
+    dir.create(file.path(output_dir, "long"), showWarnings = FALSE)
+    if (!file.copy(path$from, file.path(output_dir, file), overwrite = TRUE)) {
+      stop("Could not copy ", path$from, call. = FALSE)
+    }
+    contents[nrow(contents) + 1, ] <- list(file, NA, NA, paste(
+      "Every eukaryotic contig (EukRep) of every sample: length, depth, bases, % of the sample",
+      "and taxonomy (MetaEuk taxtocontig: taxid, rank, name, lineage)"))
   }
 
   # phyloseq ------------------------------------------------------------------
@@ -353,7 +417,7 @@ id_frame <- function(x, column) {
 
 summary_samples <- function(run) {
   sources <- Filter(Negate(is.null), list(run$mapping, run$profile_stats, run$singlem,
-                                          run$contig_taxonomy, run$abundance))
+                                          run$contig_taxonomy, run$abundance, run$euk_summary))
   if (length(sources) == 0) {
     return(NULL)
   }
@@ -363,7 +427,7 @@ summary_samples <- function(run) {
   out <- ids[!duplicated(ids), , drop = FALSE]
   out <- out[order(key_of(out, "sample")), , drop = FALSE]
 
-  for (x in list(run$mapping, run$profile_stats, run$gene_abundance)) {
+  for (x in list(run$mapping, run$profile_stats, run$gene_abundance, run$euk_summary)) {
     if (is.null(x)) next
     for (column in setdiff(names(x), c("study", "sample"))) {
       out[[column]] <- lookup(out, x, "sample", column)
@@ -546,7 +610,7 @@ representative_keys <- function(clusters) {
   unique(key_of(x, "bin"))
 }
 
-summary_mags <- function(run, bins) {
+summary_mags <- function(run, bins, functions = NULL) {
   out <- run$mimag
   if (is.null(out)) {
     if (is.null(bins) || !"quality" %in% names(bins)) {
@@ -622,7 +686,56 @@ summary_mags <- function(run, bins) {
       out[[paste0(name, "_markers")]] <- as.character(markers)
     }
   }
+
+  # Distinct EC numbers, KEGG modules, CAZy families and Pfam domains
+  if (!is.null(functions) && nrow(functions) > 0) {
+    for (type in c("ec", "kegg_module", "cazy", "pfam")) {
+      f <- functions[functions$type == type & key_of(functions, "bin") %in% key, , drop = FALSE]
+      if (nrow(f) == 0) next
+      n <- tapply(f$id, factor(key_of(f, "bin"), levels = key), function(v) length(unique(v)))
+      column <- paste0("n_", switch(type, ec = "ec_numbers", kegg_module = "kegg_modules",
+                                    cazy = "cazy_families", pfam = "pfam_domains"))
+      out[[column]] <- as.integer(ifelse(is.na(n), 0L, n))
+    }
+  }
   rownames(out) <- NULL
+  out
+}
+
+# The functions of the MAGs of every study, from their eggNOG annotation
+# (mag_functions()), or NULL when the run has none
+eggnog_functions <- function(run) {
+  files <- attr(run, "files")
+  studies <- attr(run, "studies")
+  per_study <- if (is.null(studies)) list(files) else files
+  out <- lapply(seq_along(per_study), function(i) {
+    paths <- per_study[[i]]$eggnog
+    if (length(paths) == 0) return(NULL)
+    x <- mag_functions(read_eggnog_annotations(paths))
+    if (nrow(x) == 0) return(NULL)
+    if (!is.null(studies)) {
+      x <- cbind(data.frame(study = rep(studies[i], nrow(x)), stringsAsFactors = FALSE), x)
+    }
+    x
+  })
+  out <- do.call(rbind, Filter(Negate(is.null), out))
+  if (!is.null(out)) rownames(out) <- NULL
+  out
+}
+
+# The tables of every eukaryotic contig, with the name each one gets in long/
+euk_contig_files <- function(run) {
+  files <- attr(run, "files")
+  studies <- attr(run, "studies")
+  per_study <- if (is.null(studies)) list(files) else files
+  out <- list()
+  for (i in seq_along(per_study)) {
+    from <- per_study[[i]]$euk_contigs
+    if (length(from) == 0 || is.na(from[1])) next
+    prefix <- if (is.null(studies)) "" else paste0(studies[i], "__")
+    gz <- if (grepl("\\.gz$", from[1])) ".gz" else ""
+    out[[length(out) + 1]] <- list(from = from[1], name = paste0(prefix, "euk_contigs.tsv", gz))
+  }
   out
 }
 
@@ -762,11 +875,12 @@ write_readme <- function(contents, notes, run, path) {
     "",
     "FOLDERS",
     "  *.tsv      summaries, one row per sample, assembly, bin or MAG",
-    "  matrices/  one row per MAG, taxon, KO or marker and one column per sample (or MAG),",
+    "  matrices/  one row per MAG, taxon, KO, function or marker and one column per sample (or MAG),",
     "             ready for vegan, phyloseq, DESeq2, scikit-bio, Excel...",
     "  long/      the same data with one row per feature and sample (tidy), for ggplot2 or a database",
     "  methods/   pipeline version, databases, tool versions and parameters, for the methods of a paper",
     "  trees/     trees of the MAGs and their alignments (--mag_tree), if any",
+    "  reference/ names of the codes used in the tables (COG categories)",
     "  phyloseq/  phyloseq objects (R)",
     "",
     "UNITS: every abundance is given twice",
@@ -790,6 +904,12 @@ write_readme <- function(contents, notes, run, path) {
     "  singlem_*_relative   % of the SingleM coverage of the sample at that rank, Unclassified included",
     "  Raw read counts per gene are in the gene abundance tables of the pipeline (08_contigs),",
     "  which are not copied here.",
+    "  mag_<function>_genes number of genes of the MAG with that COG category, EC number, KEGG",
+    "                       module or pathway, CAZy family or class, or Pfam domain (eggNOG-mapper)",
+    "  euk_*_pct            % of the bases (length x depth) of all the contigs of the sample in",
+    "                       eukaryotic contigs of the taxon (EukRep + MetaEuk). It is a share of",
+    "                       the assembly weighted by depth, not of the reads; \"unclassified X\" is",
+    "                       what was classified only down to X.",
     "",
     "Taxon names follow GTDB (prefixes d__, p__, c__, o__, f__, g__, s__). \"Unclassified\" holds",
     "what was not classified down to that rank.",

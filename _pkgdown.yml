@@ -24,6 +24,7 @@ reference:
   - read_depth
   - read_ko_table
   - read_annotation_stats
+  - read_eggnog_annotations
   - read_mimag_quality
   - read_hydrocarbon_genes
   - read_mag_abundance
@@ -45,11 +46,14 @@ reference:
   - read_feature_profile
   - read_profile_stats
   - read_catalog_stats
+  - read_euk_profile
 - title: Summarise
   contents:
   - count_quality
   - summarise_clusters
   - mag_profile
+  - mag_functions
+  - cog_categories
 - title: Plot
   contents:
   - plot_mag_quality

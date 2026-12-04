@@ -8,7 +8,8 @@ export_tables(
   run,
   output_dir = "magreport_tables",
   excel = TRUE,
-  phyloseq = TRUE
+  phyloseq = TRUE,
+  functions = TRUE
 )
 }
 \arguments{
@@ -21,6 +22,13 @@ the same names are overwritten.}
 \item{excel}{If \code{TRUE}, also write \code{magreport_tables.xlsx} (needs writexl).}
 
 \item{phyloseq}{If \code{TRUE}, also write phyloseq objects (needs phyloseq).}
+
+\item{functions}{If \code{TRUE} and the directory of the run holds the eggNOG
+annotation of the genes of the MAGs (\verb{*.emapper.annotations}), count the
+COG categories, EC numbers, KEGG modules and pathways, CAZy families and
+classes and Pfam domains of each MAG (\code{\link[=mag_functions]{mag_functions()}}). Reading the
+annotation takes a few minutes in large runs (about 2 minutes for 263
+MAGs and a million genes); \code{FALSE} skips it.}
 }
 \value{
 Invisibly, a data frame with one row per file written: \code{file},
@@ -41,7 +49,13 @@ the abundance of the MAGs, the CAT and SingleM profiles of every rank and
 the KEGG, CANT-HYD and HADEG profiles of the gene catalog, each one twice:
 as the measure of the pipeline (\code{depth}, \code{tpm}, \code{coverage}) and as a
 percentage of the sample (\code{relative}). Also the KOs and hydrocarbon
-markers of each MAG.
+markers of each MAG and, with the eggNOG annotation of the MAGs, their
+COG categories, EC numbers, KEGG modules and pathways, CAZy families and
+Pfam domains (\code{reference/cog_categories.tsv} names the COG categories).
+\item \strong{Eukaryotes} (when the run has \verb{11_eukaryotes/}, see
+\code{\link[=read_euk_profile]{read_euk_profile()}}): \verb{matrices/euk_<rank>_pct.tsv}, the eukaryotic
+taxa of each sample, the \% of fungi and eukaryotes in \code{samples.tsv}, and
+every eukaryotic contig in \code{long/euk_contigs.tsv}.
 \item \strong{Long tables} (\verb{long/}): the tables of \code{\link[=read_pipeline]{read_pipeline()}} as they are,
 one row per feature and sample, for ggplot2 or a database.
 \item \strong{Methods} (\verb{methods/}): pipeline version, databases, tool versions and
