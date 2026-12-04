@@ -119,6 +119,21 @@ test_that("mag_report builds a report of several studies", {
 
   mag_report(dirs, out)
   html <- paste(readLines(out, warn = FALSE), collapse = "\n")
-  expect_match(html, "Studies. MAGs per quality")
+  expect_match(html, "Studies. Bins: those of the binners")
+  expect_match(html, "MAGs (dereplicated, MIMAG)", fixed = TRUE)
+  expect_false(grepl("MAGs assessed", html))
   expect_match(html, "sediment")
+})
+
+test_that("the bins of DAS Tool are not counted again as bins of a binner", {
+  bins <- data.frame(binner = c("concoct", "metabat2", "metabat2", "dastool"), bin = letters[1:4])
+  expect_identical(magreport:::binner_bins(bins)$bin, c("a", "b", "c"))
+  # Only DAS Tool bins: kept as they are
+  expect_identical(nrow(magreport:::binner_bins(bins[4, ])), 1L)
+
+  mapping <- data.frame(study = c("a", "a", "a", "b"), assembly = c("T0", "T1", "T0", "T0"),
+                        sample = c("s1", "s1", "s2", "s1"))
+  expect_identical(magreport:::n_samples(mapping), 3L)
+  expect_identical(magreport:::only_studies(mapping[mapping$study == "a", ], c("a", "b")), " (a only)")
+  expect_identical(magreport:::only_studies(mapping, c("a", "b")), "")
 })

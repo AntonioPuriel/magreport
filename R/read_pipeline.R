@@ -363,7 +363,7 @@ summarise_studies <- function(run) {
       pipeline = if (is.null(info$pipeline$version)) NA_character_ else info$pipeline$version,
       samples = if (length(samples) == 0) NA_integer_ else length(samples),
       bins = if (is.null(run$bins) || !study %in% run$bins$study) NA_integer_ else
-        nrow(in_study(run$bins, study)),
+        nrow(binner_bins(in_study(run$bins, study))),
       high = count("high"),
       medium = count("medium"),
       low = count("low"),
