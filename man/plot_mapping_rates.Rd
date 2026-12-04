@@ -4,13 +4,16 @@
 \alias{plot_mapping_rates}
 \title{Plot the alignment rate of each sample}
 \usage{
-plot_mapping_rates(mapping, warn_below = 70)
+plot_mapping_rates(mapping, warn_below = 70, labels = nrow(mapping) <= 40)
 }
 \arguments{
 \item{mapping}{A data frame returned by \code{\link[=read_mapping_summary]{read_mapping_summary()}}.}
 
 \item{warn_below}{Alignment rate under which bars are highlighted, in
 percent. Use \code{NULL} to disable the highlight.}
+
+\item{labels}{If \code{TRUE}, write the rate next to each bar. By default only
+when there are 40 bars or fewer.}
 }
 \value{
 A \code{ggplot} object.
@@ -19,7 +22,10 @@ A \code{ggplot} object.
 A low alignment rate means that a large part of a sample is not represented
 in the assembly, which is worth checking before interpreting coverage. When
 samples were mapped against several assemblies (mag-pipeline with
-\verb{--assembly_mode group} or \code{per_sample}), each assembly gets its own panel.
+\verb{--assembly_mode group} or \code{per_sample}), each assembly gets its own panel,
+with only the samples mapped to it. With several studies
+(\code{\link[=read_pipeline]{read_pipeline()}} with several directories) the panels are per study and
+assembly, since assembly names may repeat between studies.
 }
 \examples{
 path <- system.file("extdata", "example_run", "mapping_summary.tsv",

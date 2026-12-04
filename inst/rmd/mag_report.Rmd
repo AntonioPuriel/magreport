@@ -11,6 +11,8 @@ output:
     toc_float: true
     theme: flatly
     self_contained: true
+    # No smart punctuation: it turns the -- of command lines into dashes
+    md_extensions: -smart
 ---
 
 ```{r setup, include = FALSE}
@@ -48,7 +50,9 @@ Report generated from `` `r params$results_dir` `` with the
 lines <- character()
 
 if (has(run$mapping)) {
-  lines <- c(lines, sprintf("- **Samples:** %d", nrow(run$mapping)))
+  # One row per sample and assembly: count the samples, within their study
+  lines <- c(lines, sprintf("- **Samples:** %d%s", magreport:::n_samples(run$mapping),
+                            if (multi) sprintf(" in %d studies", length(studies)) else ""))
 }
 if (has(run$assembly) && !multi) {
   # The contigs kept after length filtering: the last row of each assembly
@@ -73,28 +77,44 @@ if (has(run$assembly) && !multi) {
   }
 }
 if (has(run$bins)) {
-  lines <- c(lines, sprintf("- **Bins:** %d from %s",
-                            nrow(run$bins),
-                            paste(sort(unique(run$bins$binner)), collapse = ", ")))
+  # The bin summary also lists the bins kept by DAS Tool, a selection of the others
+  raw <- magreport:::binner_bins(run$bins)
+  lines <- c(lines, sprintf("- **Bins:** %s from %s%s",
+                            format(nrow(raw), big.mark = ","),
+                            paste(sort(unique(raw$binner)), collapse = ", "),
+                            if (nrow(raw) < nrow(run$bins)) sprintf(
+                              ", of which DAS Tool kept %s",
+                              format(nrow(run$bins) - nrow(raw), big.mark = ",")) else ""))
 }
 if (has(run$mags)) {
   counts <- count_quality(run$mags)
   lines <- c(lines, sprintf(
-    "- **MAGs assessed:** %d (%s)",
-    nrow(run$mags),
+    "- **Bins assessed with CheckM2:** %s (%s; before dereplication)",
+    format(nrow(run$mags), big.mark = ","),
+    paste(sprintf("%d %s", counts$n, counts$quality), collapse = ", ")
+  ))
+}
+if (has(run$mimag)) {
+  counts <- count_quality(run$mimag)
+  counts <- counts[counts$n > 0, , drop = FALSE]
+  lines <- c(lines, sprintf(
+    "- **MAGs (dereplicated, MIMAG):** %s (%s)",
+    format(nrow(run$mimag), big.mark = ","),
     paste(sprintf("%d %s", counts$n, counts$quality), collapse = ", ")
   ))
 }
 if (has(run$catalog)) {
   lines <- c(lines, sprintf(
-    "- **Gene catalog:** %s non-redundant genes from %s genes called",
-    format(run$catalog$catalog_genes, big.mark = ","),
-    format(run$catalog$genes_called, big.mark = ",")
+    "- **Gene catalog%s:** %s non-redundant genes from %s genes called",
+    magreport:::only_studies(run$catalog, studies),
+    format(sum(run$catalog$catalog_genes), big.mark = ","),
+    format(sum(run$catalog$genes_called), big.mark = ",")
   ))
 }
 if (has(run$singlem)) {
-  lines <- c(lines, sprintf("- **SingleM:** profiles of %d samples from the reads",
-                            length(unique(run$singlem$sample))))
+  lines <- c(lines, sprintf("- **SingleM%s:** profiles of %d samples from the reads",
+                            magreport:::only_studies(run$singlem, studies),
+                            magreport:::n_samples(run$singlem)))
 }
 
 knitr::asis_output(paste(lines, collapse = "\n"))
@@ -104,14 +124,25 @@ knitr::asis_output(paste(lines, collapse = "\n"))
 knitr::kable(
   summarise_studies(run), row.names = FALSE,
   col.names = c("Study", "Pipeline", "Samples", "Bins", "High", "Medium", "Low", "GUNC fail"),
-  caption = paste("Studies. MAGs per quality: the dereplicated genomes (MIMAG) when",
-                  "the study has them, else every bin assessed by CheckM2")
+  caption = paste("Studies. Bins: those of the binners, before DAS Tool. MAGs per quality:",
+                  "the dereplicated genomes (MIMAG) when the study has them, else every bin",
+                  "assessed by CheckM2")
 )
 ```
 
 ## Read mapping
 
-```{r mapping, eval = has(run$mapping)}
+```{r mapping-setup, include = FALSE}
+# Height: the panel with most samples, in rows of up to three panels
+mapping_height <- if (has(run$mapping)) {
+  panel <- do.call(paste, run$mapping[intersect(c("study", "assembly"), names(run$mapping))])
+  if (length(panel) == 0) panel <- rep("", nrow(run$mapping))
+  n_panels <- length(unique(panel))
+  max(3.5, 1.5 + 0.16 * max(table(panel)) * ceiling(n_panels / 3))
+} else 4.5
+```
+
+```{r mapping, eval = has(run$mapping), fig.height = mapping_height, fig.width = 10}
 plot_mapping_rates(run$mapping)
 ```
 
@@ -136,10 +167,16 @@ knitr::asis_output("_No assembly statistics found._")
 ## Bins
 
 ```{r bins, eval = has(run$bins)}
+raw <- magreport:::binner_bins(run$bins)
+bin_counts <- if (multi) {
+  as.data.frame(table(study = raw$study, binner = raw$binner))
+} else {
+  as.data.frame(table(binner = raw$binner))
+}
 knitr::kable(
-  as.data.frame(table(binner = run$bins$binner)),
-  col.names = c("Binner", "Bins"),
-  caption = "Bins per binner"
+  bin_counts, row.names = FALSE,
+  col.names = c(if (multi) "Study", "Binner", "Bins"),
+  caption = "Bins per binner, before DAS Tool"
 )
 ```
 
@@ -163,7 +200,9 @@ plot_mag_quality(run$mags, facet_by = if (multi) "study" else if (length(unique(
 
 ```{r quality-counts, eval = has(run$mags)}
 knitr::kable(count_quality(run$mags, by = if (multi) c("study", "binner") else "binner"),
-             caption = "MAGs per quality category (MIMAG thresholds)")
+             caption = paste("Bins per CheckM2 quality category (MIMAG completeness and",
+                             "contamination thresholds): every bin assessed, before dereplication.",
+                             "The dereplicated MAGs are counted in the summary"))
 ```
 
 ```{r quality-table, eval = has(run$mags)}
@@ -172,7 +211,7 @@ knitr::kable(
   utils::head(mags, 25),
   row.names = FALSE,
   digits = 2,
-  caption = "MAGs, best completeness first (up to 25 shown)"
+  caption = "Bins assessed with CheckM2, best completeness first (up to 25 shown)"
 )
 ```
 
@@ -223,11 +262,27 @@ knitr::asis_output("_No GUNC reports found: run the pipeline with --gunc_db._")
 
 ## Taxonomy
 
-```{r taxonomy, eval = has(run$mags) && "phylum" %in% names(run$mags) && !all(is.na(run$mags$phylum))}
-plot_taxonomy(run$mags, rank = "phylum", fill_by = "quality")
+```{r taxonomy-setup, include = FALSE}
+# GTDB-Tk classifies the dereplicated MAGs only: draw those when the run has
+# them, else every bin (runs without dereplication)
+with_phylum <- function(x) has(x) && "phylum" %in% names(x) && !all(is.na(x$phylum))
+tax_mags <- if (with_phylum(run$mimag)) run$mimag else if (with_phylum(run$mags)) run$mags
+has_taxonomy <- !is.null(tax_mags)
 ```
 
-```{r no-taxonomy, eval = !(has(run$mags) && "phylum" %in% names(run$mags) && !all(is.na(run$mags$phylum)))}
+```{r taxonomy-text, eval = has_taxonomy}
+knitr::asis_output(sprintf(
+  "%s %s, classified with GTDB-Tk.",
+  format(nrow(tax_mags), big.mark = ","),
+  if (identical(tax_mags, run$mimag)) "dereplicated MAGs" else "bins"
+))
+```
+
+```{r taxonomy, eval = has_taxonomy}
+plot_taxonomy(tax_mags, rank = "phylum", fill_by = "quality")
+```
+
+```{r no-taxonomy, eval = !has_taxonomy}
 knitr::asis_output("_No taxonomy available: run the pipeline with --gtdbtk_db to classify the MAGs._")
 ```
 
@@ -439,7 +494,10 @@ knitr::asis_output(paste(
 ",
   "Share of the community in taxa with at least one MAG of medium or high",
   "quality, at each rank. Taxa are matched by their GTDB name, so names that",
-  "differ between the GTDB releases of SingleM and GTDB-Tk are missed."
+  "differ between the GTDB releases of SingleM and GTDB-Tk are missed.",
+  if (multi) paste0(
+    "Each study is compared with its own MAGs. Studies with a profile: ",
+    paste(unique(recovery$study), collapse = ", "), ".")
 ))
 ```
 
@@ -448,11 +506,14 @@ plot_mag_recovery(recovery)
 ```
 
 ```{r recovery-table, eval = has_recovery}
-medians <- stats::aggregate(cbind(classified, recovered, recovered_of_classified) ~ rank,
-                            data = recovery, FUN = stats::median)
+by_study <- "study" %in% names(recovery)
+medians <- stats::aggregate(
+  if (by_study) cbind(classified, recovered, recovered_of_classified) ~ study + rank else
+    cbind(classified, recovered, recovered_of_classified) ~ rank,
+  data = recovery, FUN = stats::median)
 knitr::kable(medians, digits = 1, row.names = FALSE,
-             col.names = c("Rank", "Classified (%)", "In taxa with a MAG (%)",
-                           "Of the classified (%)"),
+             col.names = c(if (by_study) "Study", "Rank", "Classified (%)",
+                           "In taxa with a MAG (%)", "Of the classified (%)"),
              caption = "Median over the samples")
 ```
 

@@ -122,6 +122,11 @@ parse_param <- function(x) {
   x
 }
 
+# The command line without the e-mail address of --email or --email_on_fail
+hide_email <- function(x) {
+  gsub("(-{1,2}email(_on_fail)?)([ =])[^ ]+", "\\1\\3<e-mail>", x)
+}
+
 #' Describe a mag-pipeline run for the methods of a paper
 #'
 #' Turns the run information ([read_manifest()] or [read_run_info()]) into
@@ -135,7 +140,9 @@ parse_param <- function(x) {
 #' @return A list of four data frames: `run` (columns `item` and `value`),
 #'   `databases` (`database`, `path`, `modified`), `software` (`tool`,
 #'   `version`; empty for runs without versions) and `params` (`parameter`,
-#'   `value`; parameters left at `null` are not shown).
+#'   `value`; parameters left at `null` are not shown). The e-mail address
+#'   of the user (`--email`, `--email_on_fail`) is left out of the parameters
+#'   and of the command line.
 #' @export
 #'
 #' @examples
@@ -181,7 +188,7 @@ describe_run <- function(info) {
     value = c(text(pipeline$name), version, text(pipeline$nextflow),
               text(info$run$started), text(info$run$completed),
               text(info$run$duration), text(info$run$success),
-              text(info$run$profile), text(info$run$command_line)),
+              text(info$run$profile), hide_email(text(info$run$command_line))),
     stringsAsFactors = FALSE
   )
   run <- run[!is.na(run$value), , drop = FALSE]
@@ -194,7 +201,10 @@ describe_run <- function(info) {
     row.names = NULL
   )
 
+  # The e-mail address of the user (--email, --email_on_fail) is left out:
+  # reports and tables are meant to be shared
   set <- Filter(Negate(is.null), info$params)
+  set <- set[!grepl("^email", names(set))]
   params <- data.frame(
     parameter = names(set) %||% character(),
     value = vapply(set, text, character(1)),
