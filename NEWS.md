@@ -1,3 +1,33 @@
+# magreport 0.13.1
+
+Fixes of the report of several studies (`mag_report()` with several
+directories), seen on two real studies:
+
+* The summary counts the samples once (the mapping table has one row per
+  sample and assembly), within their study.
+* The bins kept by DAS Tool are no longer counted again as bins of another
+  binner: the summary and `summarise_studies()` count the bins of the
+  binners, and say how many DAS Tool kept.
+* "MAGs assessed" is now "Bins assessed with CheckM2" (every bin, before
+  dereplication), and a new line counts the dereplicated MAGs (MIMAG). The
+  table of quality categories says it counts bins.
+* The taxonomy figure draws the dereplicated MAGs, the ones GTDB-Tk
+  classifies, instead of every bin (most of them shown as unclassified).
+* `plot_mapping_rates()`: one panel per study and assembly, each with only
+  its own samples; the rate is written next to the bars only when there are
+  40 or fewer (new argument `labels`). The report sizes the figure to the
+  number of samples.
+* The gene catalog and SingleM lines of the summary say which studies they
+  come from, when not every study has them. The section on the community
+  represented by the MAGs names the studies with a profile and gives the
+  medians per study.
+* `describe_run()` leaves the e-mail address of the user (`--email`,
+  `--email_on_fail`) out of the parameters and the command line, so it is
+  no longer in the methods of the report nor in `export_tables()`.
+* The report no longer turns the `--` of command lines into dashes (they
+  showed as an unknown character on Windows).
+* `plot_mag_recovery()`: the caption spoke of grey marks, which are beige.
+
 # magreport 0.13.0
 
 * `read_pipeline()` reads the SingleM OTU tables of mag-pipeline 2.3.0

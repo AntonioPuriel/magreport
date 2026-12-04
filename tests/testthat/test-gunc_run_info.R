@@ -156,3 +156,17 @@ test_that("describe_run lists the versions of the tools of a manifest", {
   expect_identical(methods$software$tool, c("checkm2", "fastp", "prodigal"))
   expect_identical(methods$software$version, c("1.0.1", "0.23.4", "2.6.3, 2.6.2"))
 })
+
+test_that("describe_run leaves the e-mail address out", {
+  info <- list(
+    pipeline = list(name = "AntonioPuriel/mag-pipeline", version = "2.0.0"),
+    run = list(command_line = "nextflow run mag-pipeline --email someone@example.org -resume --email_on_fail=x@y.z"),
+    params = list(email = "someone@example.org", email_on_fail = "x@y.z", min_contig_length = 1500)
+  )
+  methods <- describe_run(info)
+
+  command <- methods$run$value[methods$run$item == "Command line"]
+  expect_false(grepl("@", command))
+  expect_match(command, "--email <e-mail> -resume --email_on_fail=<e-mail>", fixed = TRUE)
+  expect_identical(methods$params$parameter, "min_contig_length")
+})

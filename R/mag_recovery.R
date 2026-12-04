@@ -112,9 +112,9 @@ mag_recovery <- function(profile, mags,
 #' Plot the share of the community represented by the MAGs
 #'
 #' One point per sample at each rank: the share of the community profile in
-#' taxa with a MAG ([mag_recovery()]), with a box over the samples. The grey
-#' marks show the share classified at that rank, the most the MAGs could
-#' reach. With several studies, points are coloured by study.
+#' taxa with a MAG ([mag_recovery()]), with a box over the samples. The short
+#' horizontal marks show the share classified at that rank, the most the
+#' MAGs could reach. With several studies, points are coloured by study.
 #'
 #' @param recovery A data frame returned by [mag_recovery()].
 #'
@@ -177,7 +177,7 @@ plot_mag_recovery <- function(recovery) {
         "Share of the ", if (is.null(source)) "profile" else source,
         " profile in taxa with at least one MAG; one point per sample"
       ),
-      caption = "Grey marks: share classified at that rank"
+      caption = "Short horizontal marks: share of the profile classified at that rank"
     ) +
     theme_magreport()
   if (by_study) {

@@ -78,3 +78,24 @@ test_that("plot_mapping_rates handles samples mapped against several assemblies"
   expect_no_error(ggplot2::ggplot_build(p))
   expect_s3_class(p$facet, "FacetWrap")
 })
+
+test_that("plot_mapping_rates gives one panel per study and assembly, labels only when few", {
+  skip_if_not_installed("ggplot2")
+
+  mapping <- data.frame(
+    study = rep(c("a", "b"), each = 30),
+    assembly = "T0",
+    sample = rep(sprintf("S%02d", 1:30), times = 2),
+    read_pairs = 1000,
+    overall_alignment_rate_pct = seq(10, 95, length.out = 60)
+  )
+
+  p <- plot_mapping_rates(mapping)
+  built <- ggplot2::ggplot_build(p)
+  expect_setequal(as.character(built$layout$layout$panel), c("a: T0", "b: T0"))
+  expect_length(p$layers, 1)
+  expect_length(plot_mapping_rates(mapping[1:20, ])$layers, 2)
+  expect_length(plot_mapping_rates(mapping, labels = TRUE)$layers, 2)
+  # The axis shows the sample names, not the study:sample key
+  expect_identical(built$layout$panel_scales_y[[1]]$get_labels()[1], "S01")
+})

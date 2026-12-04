@@ -14,7 +14,9 @@ run returned by \code{\link[=read_pipeline]{read_pipeline()}} (its attribute \co
 A list of four data frames: \code{run} (columns \code{item} and \code{value}),
 \code{databases} (\code{database}, \code{path}, \code{modified}), \code{software} (\code{tool},
 \code{version}; empty for runs without versions) and \code{params} (\code{parameter},
-\code{value}; parameters left at \code{null} are not shown).
+\code{value}; parameters left at \code{null} are not shown). The e-mail address
+of the user (\code{--email}, \code{--email_on_fail}) is left out of the parameters
+and of the command line.
 }
 \description{
 Turns the run information (\code{\link[=read_manifest]{read_manifest()}} or \code{\link[=read_run_info]{read_run_info()}}) into
