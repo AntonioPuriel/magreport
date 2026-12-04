@@ -1,0 +1,16 @@
+## Example eggNOG-mapper output for magreport (made-up values)
+## emapper-2.1.13
+##
+#query	seed_ortholog	evalue	score	eggNOG_OGs	max_annot_lvl	COG_category	Description	Preferred_name	GOs	EC	KEGG_ko	KEGG_Pathway	KEGG_Module	KEGG_Reaction	KEGG_rclass	BRITE	KEGG_TC	CAZy	BiGG_Reaction	PFAMs
+coassembly.concoct.1|k141_10_1	1234.ABC_0001	1e-50	200.0	COG0001@1|root	2|Bacteria	G	Glycoside hydrolase family 3	bglX	-	3.2.1.21	ko:K05349	ko00460,ko00500,map00460,map00500	-	-	-	-	-	GH3	-	Glyco_hydro_3,Glyco_hydro_3_C
+coassembly.concoct.1|k141_10_2	1234.ABC_0001	1e-50	200.0	COG0001@1|root	2|Bacteria	KT	Two-component response regulator	ompR	-	-	ko:K07659	ko02020,map02020	M00444	-	-	-	-	-	-	Response_reg,Trans_reg_C
+coassembly.concoct.1|k141_22_1	1234.ABC_0001	1e-50	200.0	COG0001@1|root	2|Bacteria	M	Glycosyl transferase family 2	-	-	2.4.1.-	-	-	-	-	-	-	-	GT2	-	Glycos_transf_2
+coassembly.concoct.1|k141_22_3	1234.ABC_0001	1e-50	200.0	COG0001@1|root	2|Bacteria	S	Protein of unknown function	-	-	-	-	-	-	-	-	-	-	-	-	DUF4878
+coassembly.concoct.16|k141_5_1	1234.ABC_0001	1e-50	200.0	COG0001@1|root	2|Bacteria	C	NADH dehydrogenase subunit A	nuoA	-	7.1.1.2	ko:K00330	ko00190,map00190	M00144	-	-	-	-	-	-	Oxidored_q4
+coassembly.concoct.16|k141_5_2	1234.ABC_0001	1e-50	200.0	COG0001@1|root	2|Bacteria	C	NADH dehydrogenase subunit B	nuoB	-	7.1.1.2	ko:K00331	ko00190,map00190	M00144	-	-	-	-	-	-	Oxidored_q6
+coassembly.concoct.16|k141_8_1	1234.ABC_0001	1e-50	200.0	COG0001@1|root	2|Bacteria	G	Carbohydrate esterase family 4	pgdA	-	3.5.1.-	-	-	-	-	-	-	-	CE4,CBM50	-	Polysacc_deac_1,LysM
+coassembly.metabat2.1|k141_31_1	1234.ABC_0001	1e-50	200.0	COG0001@1|root	2|Bacteria	J	50S ribosomal protein L2	rplB	-	-	ko:K02886	ko03010,map03010	M00178	-	-	-	-	-	-	Ribosomal_L2,Ribosomal_L2_C
+coassembly.metabat2.1|k141_31_4	1234.ABC_0001	1e-50	200.0	COG0001@1|root	2|Bacteria	L	DNA gyrase subunit A	gyrA	-	5.6.2.2	ko:K02469	-	-	-	-	-	-	-	-	DNA_topoisoIV,DNA_gyraseA_C
+coassembly.metabat2.1|k141_40_2	1234.ABC_0001	1e-50	200.0	COG0001@1|root	2|Bacteria	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-
+## 10 queries scanned
+## Total time (seconds): 1.0

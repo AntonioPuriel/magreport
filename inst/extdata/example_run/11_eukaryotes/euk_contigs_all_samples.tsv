@@ -1,0 +1,3 @@
+sample	contig	length	depth	bases	pct_of_sample	taxid	rank	name	lineage
+minigut1	k141_900	30000	10	300000	3.0	4890	phylum	Ascomycota	-_cellular organisms;d_Eukaryota;-_Opisthokonta;k_Fungi;p_Ascomycota
+minigut2	k141_77	40000	5	200000	2.0	5204	phylum	Basidiomycota	-_cellular organisms;d_Eukaryota;-_Opisthokonta;k_Fungi;p_Basidiomycota

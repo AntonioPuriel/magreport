@@ -1,0 +1,6 @@
+sample	taxon	lineage	n_contigs	bases	pct_of_sample
+minigut1	Fungi	-_cellular organisms;d_Eukaryota;-_Opisthokonta;k_Fungi	12	360000	3.6
+minigut1	Viridiplantae	-_cellular organisms;d_Eukaryota;k_Viridiplantae	3	90000	0.9
+minigut1	unclassified Eukaryota	-_cellular organisms;d_Eukaryota	5	50000	0.5
+minigut2	Fungi	-_cellular organisms;d_Eukaryota;-_Opisthokonta;k_Fungi	20	800000	8.0
+minigut2	unclassified		2	10000	0.1

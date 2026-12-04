@@ -93,6 +93,8 @@ Which version of magreport reads the output of each version of [mag-pipeline](ht
 | `read_depth()` | `03_mapping/*.depth.txt` (contig coverage per sample) |
 | `read_ko_table()` | `07_function/ko_per_mag.tsv` (KEGG orthologues per MAG) |
 | `read_annotation_stats()` | `07_function/annotation_stats.tsv` (annotated fraction per MAG) |
+| `read_eggnog_annotations()` | `07_function/*.emapper.annotations` (eggNOG annotation of every gene of the MAGs; `mag_functions()` counts COG, EC, KEGG modules and pathways, CAZy and Pfam per MAG) |
+| `read_euk_profile()` | `11_eukaryotes/euk_profile_<rank>.tsv` (eukaryotic contigs of each sample: EukRep, MetaEuk; separate step) |
 | `read_mimag_quality()` | `05_quality/mimag_quality.tsv` (MIMAG category, rRNA and tRNA genes, taxonomy) |
 | `read_hydrocarbon_genes()` | `07_function/hydrocarbon_per_mag.tsv` (CANT-HYD and HADEG markers per MAG) |
 | `read_mag_abundance()` | `04_binning/mag_abundance.tsv` (depth and relative abundance per MAG and sample) |
@@ -245,6 +247,9 @@ With `tables = TRUE` it also writes `magreport_tables/` next to the report
 - `matrices/`, one row per MAG, taxon, KO or marker and one column per sample,
   each abundance twice: as measured (depth, TPM, SingleM coverage) and as a
   percentage of the sample;
+- the functions of each MAG from its eggNOG annotation (COG categories, EC,
+  KEGG modules and pathways, CAZy and Pfam; function x MAG) and, when the run
+  has `11_eukaryotes/`, the eukaryotes of each sample;
 - `long/`, the same data in tidy form, and `methods/`, the versions, databases
   and parameters of the run;
 - `magreport_tables.xlsx` (with writexl) and `phyloseq/*.rds` (with phyloseq);

@@ -42,7 +42,12 @@
 #'   the contigs of each assembly are in `contig_genes`, and the genes of the
 #'   catalog detected in each sample in `gene_abundance`. The paths of the
 #'   trees of the MAGs (`--mag_tree`) and their alignments are in `mag_tree`
-#'   and `mag_tree_msa` of the attribute `"files"`.
+#'   and `mag_tree_msa` of the attribute `"files"`, and those of the eggNOG
+#'   annotation of the genes of the MAGs (`*.emapper.annotations`, outside
+#'   `08_contigs/`) in `eggnog`: it is large, so it is not read here but by
+#'   [export_tables()] ([read_eggnog_annotations()]). The eukaryotes of each
+#'   sample (`11_eukaryotes/`, a separate step on the assemblies) are in
+#'   `euk_profile` and `euk_summary` ([read_euk_profile()]).
 #'
 #'   The attribute `"files"` holds the paths that were used, and the attribute
 #'   `"manifest"` the manifest of the run (`NULL` without one). The attribute
@@ -158,6 +163,15 @@ read_pipeline_one <- function(results_dir, depth = TRUE) {
   files["unmapped"] <- list(find_all(results_dir, "^unmapped_reads\\.tsv(\\.gz)?$")[1])
   # Not in the manifest either: the genes called on each assembly
   files["contig_genes"] <- list(find_all(results_dir, "\\.genes\\.stats\\.tsv(\\.gz)?$"))
+  # The eggNOG annotation of the genes of the MAGs (not of the gene catalog):
+  # only its path, it is large and read by export_tables()
+  eggnog <- find_all(results_dir, "\\.emapper\\.annotations(\\.gz)?$")
+  eggnog <- eggnog[!grepl("(^|/)08_contigs/", eggnog)]
+  files["eggnog"] <- list(if (length(eggnog) == 0) NULL else eggnog)
+  # The eukaryotes of each sample (11_eukaryotes, a separate step)
+  files["euk_profile"] <- list(find_all(results_dir, "^euk_profile_[a-z]+\\.tsv(\\.gz)?$"))
+  files["euk_summary"] <- list(find_all(results_dir, "^euk_summary\\.tsv(\\.gz)?$")[1])
+  files["euk_contigs"] <- list(find_all(results_dir, "^euk_contigs_all_samples\\.tsv(\\.gz)?$")[1])
 
   if (!isTRUE(depth)) {
     files["depth"] <- list(NULL)
@@ -268,6 +282,8 @@ read_pipeline_tables <- function(files) {
   out["gene_abundance"] <- list(read_if(files$gene_abundance, function(p) {
     read_pipeline_table(p, required = c("sample", "n_genes_detected"))
   }))
+  out["euk_profile"] <- list(read_if(files$euk_profile, read_euk_profile))
+  out["euk_summary"] <- list(read_if(files$euk_summary, read_euk_summary))
   out
 }
 

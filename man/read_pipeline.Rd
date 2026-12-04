@@ -45,7 +45,12 @@ reads of each sample outside the MAGs (\code{unmapped_reads.tsv}, next to
 the contigs of each assembly are in \code{contig_genes}, and the genes of the
 catalog detected in each sample in \code{gene_abundance}. The paths of the
 trees of the MAGs (\code{--mag_tree}) and their alignments are in \code{mag_tree}
-and \code{mag_tree_msa} of the attribute \code{"files"}.
+and \code{mag_tree_msa} of the attribute \code{"files"}, and those of the eggNOG
+annotation of the genes of the MAGs (\verb{*.emapper.annotations}, outside
+\verb{08_contigs/}) in \code{eggnog}: it is large, so it is not read here but by
+\code{\link[=export_tables]{export_tables()}} (\code{\link[=read_eggnog_annotations]{read_eggnog_annotations()}}). The eukaryotes of each
+sample (\verb{11_eukaryotes/}, a separate step on the assemblies) are in
+\code{euk_profile} and \code{euk_summary} (\code{\link[=read_euk_profile]{read_euk_profile()}}).
 
 The attribute \code{"files"} holds the paths that were used, and the attribute
 \code{"manifest"} the manifest of the run (\code{NULL} without one). The attribute

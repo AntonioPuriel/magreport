@@ -1,3 +1,33 @@
+# magreport 0.14.0
+
+## Functions of the MAGs
+
+* New `read_eggnog_annotations()` reads the eggNOG-mapper annotation of the
+  genes of the MAGs (`07_function/*.emapper.annotations`), and
+  `mag_functions()` counts per MAG the genes with each COG category, EC
+  number, KEGG module and pathway, CAZy family and class, and Pfam domain.
+  `cog_categories()` names the COG categories.
+* `read_pipeline()` keeps the path of that annotation in `files$eggnog` (the
+  one of the gene catalog, in `08_contigs/`, is left out). It is not read
+  there because it is large.
+* `export_tables()` (new argument `functions = TRUE`) writes the matrices
+  `matrices/mag_<function>_genes.tsv` (COG category, EC, KEGG module and
+  pathway, CAZy family and class, Pfam; function x MAG), the long table
+  `long/mag_functions.tsv` and `reference/cog_categories.tsv`, and adds to
+  `mags.tsv` the number of EC numbers, KEGG modules, CAZy families and Pfam
+  domains of each MAG.
+
+## Eukaryotes
+
+* New `read_euk_profile()` and `read_euk_summary()` read the eukaryotic
+  contigs of each sample (EukRep, MetaEuk and `metaeuk taxtocontig`), written
+  by a separate step on the assemblies in `11_eukaryotes/`.
+  `read_pipeline()` reads them into `euk_profile` and `euk_summary`.
+* `export_tables()` writes `matrices/euk_<rank>_pct.tsv` (taxon x sample, %
+  of the bases of the sample), `long/euk_profile.tsv`, every eukaryotic contig
+  in `long/euk_contigs.tsv`, and the % of eukaryotes and fungi of each sample
+  in `samples.tsv`.
+
 # magreport 0.13.1
 
 Fixes of the report of several studies (`mag_report()` with several
