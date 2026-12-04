@@ -1,3 +1,10 @@
+# magreport 0.14.1
+
+* The example eukaryote tables (`inst/extdata/example_run/11_eukaryotes`)
+  now write the lineage as `metaeuk taxtocontig` does, with Eukaryota
+  without a rank prefix (`-_Eukaryota`, not `d_Eukaryota`). The readers do
+  not parse the lineage, so the results do not change.
+
 # magreport 0.14.0
 
 ## Functions of the MAGs
